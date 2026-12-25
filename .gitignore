@@ -1,0 +1,10 @@
+.env
+config/hosts.yaml
+keys/
+logs/
+*.tar
+*.tar.gz
+__pycache__/
+*.pyc
+.venv/
+.DS_Store

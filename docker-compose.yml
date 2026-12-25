@@ -1,0 +1,26 @@
+services:
+  ssh-mcp-gateway:
+    build: .
+    image: ssh-mcp-gateway:latest
+    container_name: ssh-mcp-gateway
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      HOSTS_CONFIG_PATH: /config/hosts.yaml
+      AUDIT_LOG_PATH: /logs/audit.jsonl
+    ports:
+      # 默认仅监听本机回环地址，推荐通过宿主机 Nginx / Caddy 反代提供 HTTPS 与 IP 白名单
+      - "127.0.0.1:${PORT:-8765}:8000"
+    extra_hosts:
+      # 允许容器内直接通过 host.docker.internal 访问宿主机本机 SSH
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./config/hosts.yaml:/config/hosts.yaml:ro
+      - ./keys:/keys:ro
+      - ./logs:/logs
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

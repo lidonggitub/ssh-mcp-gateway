@@ -1,0 +1,55 @@
+global:
+  # 单次命令默认超时（秒）与允许的最大超时（秒）
+  default_timeout: 30
+  max_timeout: 300
+  # 单次命令 stdout 最大返回字节数（保留尾部，防止日志撑爆智能体上下文）
+  max_output_bytes: 16384
+  # sftp_read_text 单次最大读取字节数
+  max_read_bytes: 65536
+  # HTTP /api/upload 单文件最大体积（MB）
+  max_upload_mb: 200
+  # 全局额外禁止执行的命令正则（代码已内置 rm -rf /、mkfs、dd、reboot/shutdown 等）
+  blocked_command_patterns:
+    - '(^|[;&|\s])iptables\s+-F\b'
+
+hosts:
+  # 示例 1：连接当前部署容器所在的宿主机本身（部署 + 排障）
+  local-prod:
+    host: host.docker.internal
+    port: 22
+    username: deploy
+    description: "当前线上宿主机（用于部署与容器/日志排查）"
+    key_path: /keys/local_prod_id_ed25519
+    # key_passphrase_env: SSH_KEY_PASS_PROD
+    connect_timeout: 10
+    readonly: false
+    # 允许上传与修改文件的目录白名单（为空则彻底禁止写入/上传）
+    allowed_write_paths:
+      - /opt/apps
+      - /tmp/deploy
+    # 可选：限制允许读取文件的目录白名单（留空则按 SSH 账号自身权限读取）
+    # allowed_read_paths:
+    #   - /opt/apps
+    #   - /var/log
+    # 可选：针对该主机追加禁止的命令正则
+    blocked_command_patterns: []
+
+  # 示例 2：内网其他业务机（纯只读排查账号，最安全）
+  app-02-readonly:
+    host: 10.0.0.12
+    port: 22
+    username: ops_readonly
+    description: "内网业务机 02（仅只读排查日志和状态）"
+    key_path: /keys/app02_id_ed25519
+    # 如果暂时必须用密码登录，不要把密码明文写在这里，改为引用 .env 里的变量名：
+    # password_env: SSH_PASS_APP01
+    readonly: true
+    # 可选：极其严格的命令前缀白名单（配置后仅允许这些前缀开头）
+    # allowed_command_prefixes:
+    #   - docker ps
+    #   - docker logs
+    #   - tail
+    #   - grep
+    #   - df
+    #   - free
+    #   - ss
